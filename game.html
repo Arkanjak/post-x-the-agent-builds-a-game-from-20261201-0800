@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Catcher</title>
+<style>
+  body { margin: 0; background: #0b1026; color: #f5f7ff; font-family: system-ui, sans-serif; text-align: center; }
+  h1 { margin: 16px 0 4px; font-size: 28px; }
+  p { margin: 4px 0 12px; color: #c9d4ff; }
+  canvas { background: #131b3d; border: 2px solid #3d5afe; border-radius: 10px; max-width: 94vw; }
+</style>
+</head>
+<body>
+<h1>Star Catcher</h1>
+<p>Move with the mouse or arrow keys. Catch the falling stars!</p>
+<canvas id="game" width="640" height="420"></canvas>
+<script>
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const paddle = { x: 270, y: 386, w: 100, h: 14, speed: 7 };
+  const keys = {};
+  let stars = [];
+  let score = 0;
+  let missed = 0;
+  let frame = 0;
+
+  addEventListener("keydown", (e) => { keys[e.key] = true; });
+  addEventListener("keyup", (e) => { keys[e.key] = false; });
+  canvas.addEventListener("mousemove", (e) => {
+    const r = canvas.getBoundingClientRect();
+    paddle.x = (e.clientX - r.left) * (canvas.width / r.width) - paddle.w / 2;
+  });
+
+  function spawnStar() {
+    stars.push({ x: 20 + Math.random() * (canvas.width - 40), y: -16, r: 9, v: 2 + Math.random() * 2.4 });
+  }
+
+  function drawStar(x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = -Math.PI / 2 + i * Math.PI / 5;
+      const rad = i % 2 === 0 ? r : r * 0.45;
+      const px = x + Math.cos(ang) * rad;
+      const py = y + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#ffd54f";
+    ctx.fill();
+  }
+
+  function step() {
+    frame++;
+    if (keys["ArrowLeft"]) paddle.x -= paddle.speed;
+    if (keys["ArrowRight"]) paddle.x += paddle.speed;
+    paddle.x = Math.max(0, Math.min(canvas.width - paddle.w, paddle.x));
+    if (frame % 42 === 0) spawnStar();
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#8ea2ff";
+    ctx.font = "16px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("Score: " + score, 14, 24);
+    ctx.textAlign = "right";
+    ctx.fillText("Missed: " + missed, canvas.width - 14, 24);
+
+    ctx.fillStyle = "#69f0ae";
+    ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+
+    stars = stars.filter((s) => {
+      s.y += s.v;
+      drawStar(s.x, s.y, s.r);
+      const caught = s.y + s.r >= paddle.y && s.y - s.r <= paddle.y + paddle.h &&
+        s.x >= paddle.x - s.r && s.x <= paddle.x + paddle.w + s.r;
+      if (caught) { score++; return false; }
+      if (s.y - s.r > canvas.height) { missed++; return false; }
+      return true;
+    });
+
+    requestAnimationFrame(step);
+  }
+  step();
+</script>
+</body>
+</html>
